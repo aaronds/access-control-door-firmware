@@ -19,7 +19,7 @@ void led_timerb_init(led_timerb *timerb);
 void led_timerb_set(led_timerb *led,enum led_timerb_states state);
 void led_timerb_timeout(state_machine *m);
 
-#define LED_TIMERB_MIN 10
-#define LED_TIMERB_STEPS 100
+#define LED_TIMERB_MIN 1
+#define LED_TIMERB_STEPS 40
 
 #define LED_FLASH_SHORT_PERIOD 20

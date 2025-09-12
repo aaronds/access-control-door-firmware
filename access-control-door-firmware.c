@@ -41,7 +41,6 @@ void led_status_unlock();
 
 
 void main_notify(state_machine *main, state_machine *from, uint8_t from_state) {
-    
     /* Signal Pin */
     
     if (from == &signal_lock.machine && from->state == GPIO_DEBOUNCED_UPDATE) {
@@ -176,6 +175,8 @@ int main () {
     CLKCTRL.MCLKCTRLB = CLKCTRL_PDIV_2X_gc | (1 << CLKCTRL_PEN_bp);
     CPU_CCP = CCP_IOREG_gc;
 
+    led_timerb_init(&led_status);
+
     /* Button Out Port A Pin 4*/
     PORTA.DIR |= PIN4_bm;
     PORTA.OUT &= ~(PIN4_bm);
@@ -190,11 +191,11 @@ int main () {
     sensor_door.samples = 3;
     sensor_door.value = gpio_debounced_value(&sensor_door);
     
-    /* Device Sensor Port A Pin 1 + Pull-Up*/
+    /* Device Sensor Port A Pin 2 + Pull-Up*/
     PORTA.DIR &= ~(PIN2_bm);
     PORTA.PIN2CTRL |= PORT_PULLUPEN_bm;
 
-    gpio_debounced_init(&sensor_device, &PORTA.IN, PIN1_bm);
+    gpio_debounced_init(&sensor_device, &PORTA.IN, PIN2_bm);
     sensor_device.invert = true;
     sensor_device.time = 1;
     sensor_device.samples = 3;
@@ -204,7 +205,7 @@ int main () {
     PORTA.DIR &= ~(PIN7_bm);
     PORTA.PIN7CTRL |= PORT_PULLUPEN_bm;
 
-    gpio_debounced_init(&sensor_button, &PORTA.IN, PIN1_bm);
+    gpio_debounced_init(&sensor_button, &PORTA.IN, PIN7_bm);
     sensor_button.invert = true;
     sensor_button.time = 1;
     sensor_button.samples = 3;
@@ -223,22 +224,30 @@ int main () {
     state_machine main_door;
     state_machine_init(&main_door, MAIN_STATE_STOP, NULL, NULL, NULL, &main_notify);
 
-    state_machine_list main_notify_sensor_door = {NULL, &sensor_door.machine, NULL};
-    state_machine_add_notify(&main_door, &main_notify_sensor_door);
+    state_machine_list main_notify_sensor_door = {NULL, &main_door, NULL};
+    state_machine_add_notify(&sensor_door.machine, &main_notify_sensor_door);
 
-    state_machine_list main_notify_sensor_device = {NULL, &sensor_device.machine, NULL};
-    state_machine_add_notify(&main_door, &main_notify_sensor_device);
+    state_machine_list main_notify_sensor_device = {NULL, &main_door, NULL};
+    state_machine_add_notify(&sensor_device.machine, &main_notify_sensor_device);
 
-    state_machine_list main_notify_sensor_button = {NULL, &sensor_button.machine, NULL};
-    state_machine_add_notify(&main_door, &main_notify_sensor_button);
+    state_machine_list main_notify_sensor_button = {NULL, &main_door, NULL};
+    state_machine_add_notify(&sensor_button.machine, &main_notify_sensor_button);
 
-    state_machine_list main_notify_signal_lock = {NULL, &signal_lock.machine, NULL};
-    state_machine_add_notify(&main_door, &main_notify_signal_lock);
+    state_machine_list main_notify_signal_lock = {NULL, &main_door, NULL};
+    state_machine_add_notify(&signal_lock.machine, &main_notify_signal_lock);
 
-    state_machine_list main_notify_servo_lock = {NULL, &servo_lock.machine, NULL};
-    state_machine_add_notify(&main_door, &main_notify_servo_lock);
+    state_machine_list main_notify_servo_lock = {NULL, &main_door, NULL};
+    state_machine_add_notify(&servo_lock.machine, &main_notify_servo_lock);
 
-    state_machine* to_poll[] = {&main_door, &sensor_door.machine, &sensor_device.machine, &signal_lock.machine, &servo_lock.machine, &led_status.machine}; 
+    state_machine* to_poll[] = {
+        &main_door,
+        &led_status.machine,
+        &sensor_door.machine,
+        &sensor_device.machine,
+        &sensor_button.machine,
+        &signal_lock.machine,
+        &servo_lock.machine
+    };
 
-    state_machine_attiny404_poll_rtc_timeout_10ms(to_poll, sizeof(to_poll));
+    state_machine_attiny404_poll_rtc_timeout_10ms(to_poll, 7);
 }

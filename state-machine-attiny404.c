@@ -1,4 +1,5 @@
 #include "state-machine-attiny404.h"
+#include "led-timerb.h"
 #include <stdbool.h>
 
 void state_machine_attiny404_poll_rtc_timeout_10ms(state_machine* machines[], size_t count) {
@@ -37,6 +38,6 @@ void state_machine_attiny404_poll_rtc_timeout_10ms(state_machine* machines[], si
             state_machine_timeout_one(machines[timeout_idx]);
         }
 
-        timeout_idx = timeout_idx + 1 % 10;
+        timeout_idx = (timeout_idx + 1) % 10;
     }
 }

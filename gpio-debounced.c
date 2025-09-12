@@ -45,6 +45,8 @@ void gpio_debounced_timeout(state_machine *m) {
                 gpd->value = value;
                 state_machine_set_state(m, GPIO_DEBOUNCED_UPDATE);
                 state_machine_set_state(m, GPIO_DEBOUNCED_VALID);
+            } else {
+                state_machine_set_state_timeout(m, GPIO_DEBOUNCED_BOUNCE, gpd->time);
             }
         }
     }
