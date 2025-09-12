@@ -1,11 +1,10 @@
 #include "gpio-debounced.h"
 
-void gpio_debounced_init(gpio_debounced *gpiod, uint8_t *port_i, uint8_t pin_m, uint8_t samples, uint8_t time) {
-    gpiod->value = 0;
-    gpiod->samples = samples;
+void gpio_debounced_init(gpio_debounced *gpiod, volatile register8_t  *port_i, uint8_t pin_m) {
     gpiod->port_in = port_i;
     gpiod->pin_mask = pin_m;
     gpiod->sample_count = 0;
+
     state_machine_init(&gpiod->machine, GPIO_DEBOUNCED_VALID, gpiod, &gpio_debounced_poll, &gpio_debounced_timeout, NULL);
 }
 
@@ -14,7 +13,8 @@ void gpio_debounced_poll(state_machine *m) {
     gpio_debounced *gpd = (gpio_debounced *)m->data;
 
     if (m->state == GPIO_DEBOUNCED_STOP || m->state == GPIO_DEBOUNCED_VALID) {
-        value = (*gpd->port_in & gpd->pin_mask);
+        value = gpio_debounced_value(gpd);
+
         if (value != gpd->value) {
             if (gpd->samples) {
                 gpd->sample_count = 0;
@@ -33,7 +33,7 @@ void gpio_debounced_timeout(state_machine *m) {
     gpio_debounced *gpd = (gpio_debounced *)m->data;
 
     if (m->state == GPIO_DEBOUNCED_BOUNCE) {
-        value = (*gpd->port_in & gpd->pin_mask);
+        value = gpio_debounced_value(gpd);
 
         //TODO: Bouncing between values.
         if (value == gpd->value) {
@@ -48,4 +48,16 @@ void gpio_debounced_timeout(state_machine *m) {
             }
         }
     }
+}
+
+uint8_t gpio_debounced_value(gpio_debounced *gpd) {
+    uint8_t value = (*gpd->port_in & gpd->pin_mask);
+
+    value = value ? true : false;
+
+    if (gpd->invert) {
+        value = !value;
+    }
+
+    return value;
 }
