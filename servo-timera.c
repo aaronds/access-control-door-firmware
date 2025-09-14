@@ -51,6 +51,7 @@ void servo_timera_timeout(state_machine *m) {
     if (m->state == SERVO_TIMERA_READY) {
         if (servo->ready_timeout) {
             servo->ready_timeout--;
+            state_machine_set_state_timeout(m, SERVO_TIMERA_READY, SERVO_READY_TIME); 
         } else {
             servo_timera_stop(servo);            
         }

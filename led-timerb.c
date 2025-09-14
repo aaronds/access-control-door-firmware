@@ -50,6 +50,10 @@ void led_timerb_set_pwm(enum led_timerb_states state, uint8_t sequence) {
         case LED_TIMERB_BREATH:
             TCB0.CCMPH = LED_TIMERB_BREATH_SAMPLES[sequence];   
             break;
+        
+        case LED_TIMERB_DIM:
+            TCB0.CCMPH = LED_TIMERB_DIM;
+            break;
 
         case LED_TIMERB_OFF:
         default:

@@ -5,7 +5,8 @@ enum led_timerb_states {
     LED_TIMERB_ON,
     LED_TIMERB_FLASH_EVEN,
     LED_TIMERB_FLASH_SHORT,
-    LED_TIMERB_BREATH
+    LED_TIMERB_BREATH,
+    LED_TIMERB_DIM
 };
 
 typedef struct led_timerb {
@@ -21,5 +22,6 @@ void led_timerb_timeout(state_machine *m);
 
 #define LED_TIMERB_MIN 1
 #define LED_TIMERB_STEPS 40
+#define LED_TIMERB_DIM 5
 
 #define LED_FLASH_SHORT_PERIOD 20

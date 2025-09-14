@@ -70,7 +70,10 @@ void main_notify(state_machine *main, state_machine *from, uint8_t from_state) {
     if (from == &sensor_button.machine && from->state == GPIO_DEBOUNCED_UPDATE) {
 
         if (main->state == MAIN_STATE_UPDATING) {
-            /* Ignore button presses while updating? */
+            /* If in the process of locking, send the relase signal*/
+            if (signal_lock_lock() && sensor_door_closed() && sensor_device_present()) {
+                main_button_out(sensor_button.value);
+            }
         } else {
             /* While locked, pass though button presses for enrole etc.*/
             if (signal_lock_lock()) {
@@ -123,12 +126,20 @@ void led_status_lock() {
 void led_status_unlock() {
     uint8_t current = led_status.machine.state;
 
-    if (!sensor_door_closed() && current != LED_TIMERB_FLASH_EVEN) {
-        return led_timerb_set(&led_status, LED_TIMERB_FLASH_EVEN);  
+    if (!sensor_door_closed()) {
+        if (current != LED_TIMERB_FLASH_EVEN) {
+            led_timerb_set(&led_status, LED_TIMERB_FLASH_EVEN);  
+        }
+
+        return;
     }
 
-    if (!sensor_device_present() && current != LED_TIMERB_BREATH) {
-        return led_timerb_set(&led_status, LED_TIMERB_BREATH);
+    if (!sensor_device_present()) {
+        if (current != LED_TIMERB_BREATH) {
+            led_timerb_set(&led_status, LED_TIMERB_DIM);
+        }
+
+        return;
     }
 
     if (current != LED_TIMERB_ON) {
@@ -219,7 +230,7 @@ int main () {
     signal_lock.invert = false;
     signal_lock.time = 1;
     signal_lock.samples = 3;
-    signal_lock.value = gpio_debounced_value(&signal_lock);
+    signal_lock.value = true; //If not locked then do unlock.
 
     state_machine main_door;
     state_machine_init(&main_door, MAIN_STATE_STOP, NULL, NULL, NULL, &main_notify);
@@ -236,6 +247,9 @@ int main () {
     state_machine_list main_notify_signal_lock = {NULL, &main_door, NULL};
     state_machine_add_notify(&signal_lock.machine, &main_notify_signal_lock);
 
+
+    servo_timera_init(&servo_lock);
+    
     state_machine_list main_notify_servo_lock = {NULL, &main_door, NULL};
     state_machine_add_notify(&servo_lock.machine, &main_notify_servo_lock);
 
